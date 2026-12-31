@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>WinGo Zone — Demo Game</title>
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--ink:#273047;--muted:#7b8498;--pink1:#ff626d;--pink2:#ff9b8c;--green:#18ad68;--violet:#b45be9;--big:#ffb34f;--small:#68a6ef}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+button,input{font-family:inherit}
+#errBanner{display:none;background:#9b1c1c;color:#fff;padding:8px 12px;font-size:12px;font-weight:700}
+.top{background:linear-gradient(110deg,var(--pink1),var(--pink2));color:#fff;padding:16px 14px 28px;border-radius:0 0 30px 30px}
+.topline{display:flex;align-items:center;justify-content:space-between;max-width:540px;margin:0 auto;font-size:19px;font-weight:900}
+.topline small{font-size:11px;background:#ffffff2e;padding:3px 8px;border-radius:999px}
+.wrap{width:100%;max-width:540px;margin:-10px auto 32px;padding:0 12px}
+.wallet{background:var(--card);border-radius:20px;padding:16px;box-shadow:0 7px 22px #29345b12;text-align:center}
+.amount{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted);font-size:12px}
+.wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button{border:0;border-radius:12px;padding:11px 12px;font-weight:800;font-size:14px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.5;cursor:not-allowed}
+.withdraw{background:var(--pink1);color:#fff}.deposit{background:var(--green);color:#fff}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.tabs button{background:#fff;color:#5b6680;padding:10px 4px;font-size:12px}
+.tabs button.active{background:#293653;color:#fff}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-radius:16px;padding:5px;gap:4px;margin-bottom:12px}
+.mode{background:transparent;color:#737d93;padding:9px 2px;font-size:11px;line-height:1.25}
+.mode span{display:block;font-size:17px}.mode small{display:block;font-size:10px;font-variant-numeric:tabular-nums}
+.mode.active{background:linear-gradient(135deg,#ff646e,#ff9c8b);color:#fff;border-radius:12px}
+.panel{background:linear-gradient(110deg,var(--pink1),#ff9587);color:#fff;border-radius:18px;padding:14px;margin-bottom:12px}
+.roundtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.roundtop button{background:#ffffff26;color:#fff;border:1px solid #ffffff80;padding:7px 10px;font-size:11px}
+.timer{text-align:right;font-size:11px}.timer strong{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.recent{display:grid;grid-template-columns:repeat(5,32px);gap:7px;margin-top:11px}
+.recent i{font-style:normal;background:#ffffff33;border:1px solid #ffffff66;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-weight:900;font-size:13px}
+.playarea{background:#fff;border-radius:18px;padding:14px;box-shadow:0 6px 20px #29345b0c}
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.colors button{color:#fff;border-radius:10px;padding:11px 4px;font-size:13px}
+.green{background:#19ad69}.violet{background:var(--violet)}.red{background:#ff5d69}
+.numbers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:14px 0}
+.num{width:100%;aspect-ratio:1/1;border-radius:50%;padding:0;font-size:clamp(18px,4.8vw,24px);color:#fff;border:2px solid #ffffffb8;display:grid;place-items:center}
+.num[data-n="0"],.num[data-n="5"]{background:linear-gradient(140deg,#f36a73 0 48%,#a75be7 49%)}
+.num[data-n="1"],.num[data-n="3"],.num[data-n="7"],.num[data-n="9"]{background:linear-gradient(140deg,#4bd69a,#079d62)}
+.num[data-n="2"],.num[data-n="4"],.num[data-n="6"],.num[data-n="8"]{background:linear-gradient(140deg,#ff8a91,#e83e54)}
+.num.selected{outline:3px solid #293653;outline-offset:2px}
+.multipliers{display:grid;grid-template-columns:1.35fr repeat(6,minmax(0,1fr));gap:5px;margin:8px 0 12px}
+.multipliers button{background:#f1f3f9;color:#66718a;padding:9px 2px;font-size:11px}
+.multipliers button.active{background:var(--green);color:#fff}
+.random{background:#fff!important;border:1px solid #ff7780!important;color:var(--pink1)!important}
+.bigsmall{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.bigsmall button{border-radius:14px;color:#fff;font-size:15px;padding:13px 10px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.bigsmall button small{font-size:11px;opacity:.92}.bigbtn{background:var(--big)}.smallbtn{background:var(--small)}
+.betbar{margin-top:12px;background:#f7f8fc;border:1px solid #e5e9f3;border-radius:14px;padding:11px}
+.betbar-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px}
+.betbar-controls{display:grid;grid-template-columns:1fr auto;gap:8px}
+.betbar input{width:100%;border:1px solid #d5dce9;border-radius:10px;padding:9px 10px;font-size:14px;font-weight:700;background:#fff}
+.betbar .confirm{background:#293653;color:#fff;padding:9px 14px;font-size:13px}
+.active-bets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bet-chip{background:#eef3ff;color:#273047;border:1px solid #cbd7f5;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800}
+.result{margin-top:11px;text-align:center;min-height:22px;font-weight:800;font-size:13px;color:#525d75}
+.history{background:#fff;border-radius:18px;padding:14px;margin-top:12px}
+.history h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.historylist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.historylist span{background:#f0f2f8;border-radius:9px;padding:7px 9px;font-weight:800;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game{display:none}.game.active{display:block}
+.aviatorbox{height:210px;background:radial-gradient(circle at 50% 70%,#263e69,#101a31);border-radius:16px;display:grid;place-items:center;color:#4ee0a1;position:relative;overflow:hidden}
+.mult{font-size:clamp(38px,10vw,64px);font-weight:950;font-variant-numeric:tabular-nums}
+.plane{position:absolute;bottom:22px;left:8%;font-size:28px;transition:transform .12s linear;transform:translateY(0) rotate(-8deg)}
+.badge{position:absolute;top:10px;right:10px;background:var(--green);color:#fff;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:800;display:none}
+.avcontrols{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:10px}
+.avcontrols input,.admin input{width:100%;min-width:0;border:1px solid #dce1ec;border-radius:10px;padding:10px;font-size:14px}
+.primary{background:var(--green);color:#fff}.admin{background:#fff;border-radius:18px;padding:15px}
+.adminrow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.adminrow>*{flex:1;min-width:120px}
+.admin button{background:#293653;color:#fff}.admin .danger{background:var(--pink1)}
+#moj-wallet{max-width:540px;margin:0 auto;padding:20px;background:#172033;color:#fff;border-radius:18px;font-family:Arial}
+#moj-history p{margin:6px 0;padding:6px 10px;background:#22304d;border-radius:8px;font-size:12px}
+
+.auth-card{background:#fff;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 7px 22px #29345b12}
+.auth-card h2{margin:0 0 6px;font-size:18px}.auth-card p{margin:0 0 12px}.auth-row{display:grid;grid-template-columns:1fr auto;gap:8px}.auth-row input{min-width:0;width:100%;border:1px solid #d5dce9;border-radius:10px;padding:11px;font-size:15px}.auth-action{background:#293653;color:#fff}.auth-status{font-size:12px;margin-top:9px;color:#525d75;min-height:18px}.auth-hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="errBanner"></div>
+<header class="top"><div class="topline"><span>‹</span><span>◈ WINGO ZONE</span><small>DEMO</small></div></header>
+<main class="wrap">
+  <section class="auth-card" id="phoneAuthCard">
+    <h2>📱 WinGo Zone Login</h2>
+    <p class="muted">Test OTP (sirf Firebase me add kiye test numbers) ya apna password bana kar login karein. Pehli baar verification par 100 Demo Coins milenge.</p>
+    <div class="auth-row"><input id="phoneNumber" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10 digit mobile number" maxlength="10"><button type="button" class="auth-action" id="sendOtpBtn">Send OTP</button></div>
+    <div id="otpArea" class="auth-hidden" style="margin-top:10px"><div class="auth-row"><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6 digit OTP" maxlength="6"><button type="button" class="auth-action" id="verifyOtpBtn">Verify OTP</button></div></div>
+    <div style="border-top:1px solid #e5e9f2;margin-top:14px;padding-top:12px">
+      <b>📱 Password se account banayein / Login karein</b>
+      <p class="muted" style="margin:5px 0 9px">Mobile number aur apna password dalein. Pehli baar account banega; baad me isi se login hoga.</p>
+      <input id="accountPassword" type="password" autocomplete="new-password" placeholder="Password (kam se kam 6 characters)" style="width:100%;border:1px solid #d5dce9;border-radius:10px;padding:11px;font-size:15px;margin-bottom:8px">
+      <div class="auth-row"><button type="button" class="auth-action" id="createPasswordBtn">Create Account</button><button type="button" class="auth-action" id="passwordLoginBtn">Login</button></div>
+    </div>
+    <div id="recaptcha-container"></div><div class="auth-status" id="authStatus">Mobile number dalein. Password account ke liye Create Account dabayein.</div>
+  </section>
+  <div id="appContent" class="auth-hidden">
+  <section class="wallet">
+    <div class="amount" id="balance">10,000</div>
+    <div class="muted">Demo Wallet Balance · Coins (MOJ47 synced)</div>
+    <div class="wallet-actions">
+      <button type="button" class="withdraw" id="btnWithdraw">Withdraw (Demo)</button>
+      <button type="button" class="deposit" id="btnDeposit">+ Deposit (Demo)</button>
+    </div>
+  </section>
+
+  <div class="tabs" id="gameTabs">
+    <button type="button" class="active" data-tab="wingo">WinGo</button>
+    <button type="button" data-tab="aviator">Aviator</button>
+    <button type="button" data-tab="walletTab">MOJ Wallet</button>
+    <button type="button" data-tab="admin">Admin</button>
+  </div>
+
+  <section id="wingo" class="game active">
+    <div class="modes" id="modeTabs">
+      <button type="button" class="mode active" data-mode="30"><span>◷</span>30Sec<small id="m30">00:30</small></button>
+      <button type="button" class="mode" data-mode="60"><span>◷</span>1Min<small id="m60">01:00</small></button>
+      <button type="button" class="mode" data-mode="180"><span>◷</span>3Min<small id="m180">03:00</small></button>
+      <button type="button" class="mode" data-mode="300"><span>◷</span>5Min<small id="m300">05:00</small></button>
+    </div>
+    <div class="panel">
+      <div class="roundtop">
+        <button type="button" id="btnRules">▤ Rules</button>
+        <div class="timer">Time remaining (<span id="modeTag">30Sec</span>)<strong id="timer">00:30</strong><small id="period">ROUND 021</small></div>
+      </div>
+      <div class="recent" id="recent"></div>
+    </div>
+    <div class="playarea">
+      <div class="colors" id="colorBtns">
+        <button type="button" class="green" data-target="Green">Green</button>
+        <button type="button" class="violet" data-target="Violet">Violet</button>
+        <button type="button" class="red" data-target="Red">Red</button>
+      </div>
+      <div class="numbers" id="numbers"></div>
+      <div class="multipliers" id="multBtns">
+        <button type="button" class="random" id="btnRandom">Random</button>
+        <button type="button" class="active" data-mult="1">X1</button>
+        <button type="button" data-mult="5">X5</button>
+        <button type="button" data-mult="10">X10</button>
+        <button type="button" data-mult="20">X20</button>
+        <button type="button" data-mult="50">X50</button>
+        <button type="button" data-mult="100">X100</button>
+      </div>
+      <div class="bigsmall" id="bsBtns">
+        <button type="button" class="bigbtn" data-target="Big">BIG <small>5–9 · 1.9x</small></button>
+        <button type="button" class="smallbtn" data-target="Small">SMALL <small>0–4 · 1.9x</small></button>
+      </div>
+      <div class="betbar">
+        <div class="betbar-top"><span>Target: <b id="targetLabel">Big</b></span><span>Multiplier: <b id="multLabel">X1</b></span></div>
+        <div class="betbar-controls">
+          <input id="customStake" type="number" min="1" step="1" value="10">
+          <button type="button" class="confirm" id="btnPlaceBet">Place Demo Bet</button>
+        </div>
+        <div class="active-bets" id="activeBets"></div>
+      </div>
+      <div class="result" id="result">Ready · Big/Small ya Number chunein.</div>
+    </div>
+    <div class="history">
+      <h3><span><span id="histModeLabel">30Sec</span> Last 20 Results</span><small class="muted" id="histCount">0 / 20</small></h3>
+      <div class="historylist" id="hist"></div>
+    </div>
+  </section>
+
+  <section id="aviator" class="game">
+    <div class="playarea">
+      <h2 style="margin:0 0 4px">Aviator</h2>
+      <p class="muted" style="margin:0 0 10px">Cash out ke baad bhi plane upar udta rahega</p>
+      <div class="aviatorbox" id="avBox">
+        <div class="badge" id="cashBadge">CASHED</div>
+        <div class="mult" id="mult">1.00x</div>
+        <div class="plane" id="plane">✈️</div>
+      </div>
+      <div class="avcontrols">
+        <input id="avStake" type="number" min="1" value="100">
+        <button type="button" class="primary" id="start">START</button>
+        <button type="button" class="withdraw" id="cash" disabled>CASH OUT</button>
+      </div>
+      <div class="result" id="avResult">Round shuru karein.</div>
+      <div class="history">
+        <h3><span>Crash History</span><small class="muted" id="avHistCount">0 / 20</small></h3>
+        <div class="historylist" id="avHist"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="walletTab" class="game">
+    <div id="moj-wallet">
+      <h2 style="text-align:center;color:#ffc247;margin:0 0 6px">MOJ47 WALLET</h2>
+      <p style="text-align:center;margin:0;opacity:.85">MOJ Coins Balance (Demo)</p>
+      <h1 id="moj-balance" style="text-align:center;margin:8px 0 14px">10000</h1>
+
+      <input id="moj-amount" type="number" min="1" placeholder="Coins amount"
+        style="width:100%;padding:12px;box-sizing:border-box;border-radius:8px;border:0">
+
+      <button type="button" id="btnAddMojCoins" style="width:100%;padding:12px;margin-top:10px;background:#ffc247;color:#172033;border:0;border-radius:8px">
+        Add Demo Coins
+      </button>
+
+      <h3 style="margin:18px 0 8px">Transaction History</h3>
+      <div id="moj-history">No transactions yet</div>
+    </div>
+  </section>
+
+  <section id="admin" class="game">
+    <div class="admin">
+      <h2 style="margin:0 0 8px">🔐 Private Demo Admin</h2>
+      <div id="login">
+        <div class="adminrow"><input id="pw" type="password" placeholder="Admin password"><button type="button" id="btnLogin">Login</button></div>
+        <div class="muted" id="loginMsg">Password dalein.</div>
+      </div>
+      <div id="tools" style="display:none">
+        <div class="adminrow"><button type="button" id="btnNextBig">Next Big</button><button type="button" id="btnNextSmall">Next Small</button></div>
+        <div class="result" id="nextLabel">Koi result set nahi</div>
+        <div class="adminrow"><input id="crashInput" type="number" min="1.01" max="20" step=".01" value="2"><button type="button" id="btnSetCrash">Set Crash</button></div>
+        <div class="result" id="crashLabel">Koi crash set nahi</div>
+        <div class="adminrow"><button type="button" id="btnReset">Reset Demo</button><button type="button" class="danger" id="btnLogout">Logout</button></div>
+      </div>
+    </div>
+  </section>
+  </div>
+</main>
+
+<script>
+window.addEventListener('error',function(e){
+  var b=document.getElementById('errBanner');
+  if(b){b.style.display='block';b.textContent='JS Error: '+e.message;}
+});
+
+(function(){
+  var memStorage={};
+  function readStore(key){
+    var uid=window.localStorage.getItem('wingoAuthUid')||'guest';var scoped='wingo_'+uid+'_'+key;try{return window.localStorage.getItem(scoped);}catch(e){return Object.prototype.hasOwnProperty.call(memStorage,scoped)?memStorage[scoped]:null;}
+  }
+  function writeStore(key,val){
+    var uid=window.localStorage.getItem('wingoAuthUid')||'guest';var scoped='wingo_'+uid+'_'+key;try{window.localStorage.setItem(scoped,val);}catch(e){memStorage[scoped]=val;}
+  }
+
+  var mojCoins=10000,mojHistory=[];
+  try{
+    var rawCoins=Number(readStore('mojCoins'));
+    if(Number.isFinite(rawCoins)&&rawCoins>=0)mojCoins=rawCoins;
+    var rawHist=JSON.parse(readStore('mojHistory')||'[]');
+    if(Array.isArray(rawHist))mojHistory=rawHist;
+  }catch(e){}
+
+  function saveMojState(){
+    writeStore('mojCoins',String(mojCoins));
+    writeStore('mojHistory',JSON.stringify(mojHistory.slice(0,30)));
+  }
+
+  var MODES=[30,60,180,300];
+  var NAMES={30:'30Sec',60:'1Min',180:'3Min',300:'5Min'};
+  var $=function(id){return document.getElementById(id);};
+  function fmt(n){var m=Math.floor(n/60),s=n%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
+  function seed(prefix){
+    var out=[],prev=-1;
+    for(var i=20;i>=1;i--){
+      var n=Math.floor(Math.random()*10);
+      if(n===prev)n=(n+1)%10;
+      prev=n;
+      var sz=n>=5?'Big':'Small';
+      var col=(n===0||n===5)?'Violet':(n%2?'Green':'Red');
+      out.push(prefix+'#'+String(i).padStart(3,'0')+' '+n+' '+sz+' '+col);
+    }
+    return out;
+  }
+  var state={
+    activeMode:30,avHistory:[],
+    rooms:{
+      30:{duration:30,remaining:30,period:21,history:seed('30Sec-'),bets:[],nextOutcome:null,lastNum:5},
+      60:{duration:60,remaining:60,period:21,history:seed('1Min-'),bets:[],nextOutcome:null,lastNum:2},
+      180:{duration:180,remaining:180,period:21,history:seed('3Min-'),bets:[],nextOutcome:null,lastNum:8},
+      300:{duration:300,remaining:300,period:21,history:seed('5Min-'),bets:[],nextOutcome:null,lastNum:1}
+    }
+  };
+  var selectedTarget='Big',payMethod='UPI',nextCrash=null,flight=null,flightTimer=null;
+  function room(){return state.rooms[state.activeMode];}
+  function toast(msg){$('result').textContent=msg;}
+
+  function renderMojWallet(){
+    $('balance').textContent=mojCoins.toLocaleString('en-IN');
+    $('moj-balance').textContent=String(mojCoins);
+    $('moj-history').innerHTML=mojHistory.length?mojHistory.map(function(x){return '<p>'+x+'</p>';}).join(''):'No transactions yet';
+  }
+
+  function addMojCoins(){
+    var amount=Number($('moj-amount').value);
+    if(!Number.isInteger(amount)||amount<1||amount>100000){
+      alert('Valid coin amount enter karo');
+      return;
+    }
+    mojCoins+=amount;
+    mojHistory.unshift('+'+amount+' MOJ Coins — Demo');
+    saveMojState();
+    $('moj-amount').value='';
+    renderMojWallet();
+  }
+
+  function renderBadges(){
+    $('m30').textContent=fmt(state.rooms[30].remaining);
+    $('m60').textContent=fmt(state.rooms[60].remaining);
+    $('m180').textContent=fmt(state.rooms[180].remaining);
+    $('m300').textContent=fmt(state.rooms[300].remaining);
+  }
+  function renderBets(){
+    var r=room();
+    $('activeBets').innerHTML=r.bets.length?r.bets.map(function(b){return '<span class="bet-chip">'+b.target+': '+b.amount+'</span>';}).join(''):'<span class="muted">'+NAMES[state.activeMode]+' mein koi bet nahi</span>';
+  }
+  function render(){
+    var m=state.activeMode,r=room();
+    $('modeTag').textContent=NAMES[m];
+    $('histModeLabel').textContent=NAMES[m];
+    $('timer').textContent=fmt(r.remaining);
+    $('period').textContent='ROUND '+String(r.period).padStart(3,'0');
+    var h=r.history.slice(0,20);
+    $('hist').innerHTML=h.map(function(x){return '<span>'+x+'</span>';}).join('');
+    $('histCount').textContent=h.length+' / 20';
+    $('recent').innerHTML=h.slice(0,5).map(function(x){return '<i>'+(x.split(' ')[1]||'?')+'</i>';}).join('');
+    var av=state.avHistory.slice(0,20);
+    $('avHist').innerHTML=av.length?av.map(function(x){return '<span>'+x+'</span>';}).join(''):'<span>Abhi koi round nahi</span>';
+    $('avHistCount').textContent=av.length+' / 20';
+    renderBets();renderBadges();
+  }
+  function drawNum(m){
+    var r=state.rooms[m],others=[];
+    for(var i=0;i<MODES.length;i++)if(MODES[i]!==m)others.push(state.rooms[MODES[i]].lastNum);
+    var pool=[0,1,2,3,4,5,6,7,8,9];
+    if(r.nextOutcome==='Big')pool=[5,6,7,8,9];
+    else if(r.nextOutcome==='Small')pool=[0,1,2,3,4];
+    var cand=pool.filter(function(n){return n!==r.lastNum&&others.indexOf(n)===-1;});
+    if(!cand.length)cand=pool.filter(function(n){return n!==r.lastNum;});
+    if(!cand.length)cand=pool;
+    var n=cand[Math.floor(Math.random()*cand.length)];
+    r.nextOutcome=null;r.lastNum=n;return n;
+  }
+  function payout(t,n,sz,col){
+    if(t===sz)return 1.9;
+    if(t===col)return col==='Violet'?4.5:1.9;
+    if(t===String(n))return 9;
+    return 0;
+  }
+  function settle(m){
+    var r=state.rooms[m],cur=r.period;
+    r.period++;r.remaining=r.duration;
+    var n=drawNum(m),sz=n>=5?'Big':'Small',col=(n===0||n===5)?'Violet':(n%2?'Green':'Red');
+    var win=0,bet=0;
+    for(var i=0;i<r.bets.length;i++){bet+=r.bets[i].amount;var pm=payout(r.bets[i].target,n,sz,col);if(pm>0)win+=Math.floor(r.bets[i].amount*pm);}
+    r.bets=[];
+    if(win>0){
+      mojCoins+=win;
+      mojHistory.unshift('+'+win+' '+NAMES[m]+' Win');
+      saveMojState();
+    }
+    r.history.unshift(NAMES[m]+'-#'+String(cur).padStart(3,'0')+' '+n+' '+sz+' '+col);
+    r.history=r.history.slice(0,20);
+    if(m===state.activeMode)toast(NAMES[m]+' Round '+cur+': '+n+' · '+sz+' · '+col+(bet?' · '+(win>0?'Won +'+win:'Lost -'+bet):''));
+    renderMojWallet();render();
+  }
+
+  for(var n=0;n<10;n++){
+    (function(num){
+      var b=document.createElement('button');
+      b.type='button';b.className='num';b.setAttribute('data-n',String(num));b.textContent=String(num);
+      b.addEventListener('click',function(){
+        selectedTarget=String(num);$('targetLabel').textContent=selectedTarget;
+        var all=$('numbers').querySelectorAll('button');
+        for(var i=0;i<all.length;i++)all[i].classList.remove('selected');
+        b.classList.add('selected');
+      });
+      $('numbers').appendChild(b);
+    })(n);
+  }
+
+  function closestBtn(e,sel){
+    var t=e.target;
+    if(!t||t.nodeType!==1)t=t&&t.parentElement;
+    return t&&t.closest?t.closest(sel):null;
+  }
+
+  $('gameTabs').addEventListener('click',function(e){
+    var btn=closestBtn(e,'button[data-tab]');if(!btn)return;
+    var id=btn.getAttribute('data-tab');
+    $('gameTabs').querySelectorAll('button').forEach(function(x){x.classList.toggle('active',x===btn);});
+    document.querySelectorAll('.game').forEach(function(s){s.classList.toggle('active',s.id===id);});
+    render();
+  });
+  $('modeTabs').addEventListener('click',function(e){
+    var btn=closestBtn(e,'button[data-mode]');if(!btn)return;
+    state.activeMode=Number(btn.getAttribute('data-mode'));
+    $('modeTabs').querySelectorAll('.mode').forEach(function(x){x.classList.toggle('active',x===btn);});
+    render();
+  });
+  $('colorBtns').addEventListener('click',function(e){var b=closestBtn(e,'button[data-target]');if(b){selectedTarget=b.getAttribute('data-target');$('targetLabel').textContent=selectedTarget;}});
+  $('bsBtns').addEventListener('click',function(e){var b=closestBtn(e,'button[data-target]');if(b){selectedTarget=b.getAttribute('data-target');$('targetLabel').textContent=selectedTarget;}});
+  $('multBtns').addEventListener('click',function(e){
+    var b=closestBtn(e,'button[data-mult]');if(!b)return;
+    var m=Number(b.getAttribute('data-mult'));
+    $('multBtns').querySelectorAll('button[data-mult]').forEach(function(x){x.classList.remove('active');});
+    b.classList.add('active');$('multLabel').textContent='X'+m;
+    $('customStake').value=Math.max(1,Math.floor(Number($('customStake').value)||10))*m;
+  });
+  $('btnAddMojCoins').addEventListener('click',addMojCoins);
+  $('btnDeposit').addEventListener('click',function(){mojCoins+=1000;mojHistory.unshift('+1000 MOJ Coins — Demo Deposit');saveMojState();renderMojWallet();toast('+1000 Demo Coins added');});
+  $('btnWithdraw').addEventListener('click',function(){if(mojCoins<100)return toast('Balance kam hai');mojCoins-=100;mojHistory.unshift('-100 MOJ Coins — Demo Withdraw');saveMojState();renderMojWallet();toast('-100 Demo Coins (Demo)');});
+  $('btnRules').addEventListener('click',function(){toast('Big 5–9, Small 0–4 · Har mode ka number alag');});
+  $('btnRandom').addEventListener('click',function(){
+    var pool=['Big','Small','Green','Violet','Red','0','1','2','3','4','5','6','7','8','9'];
+    selectedTarget=pool[Math.floor(Math.random()*pool.length)];$('targetLabel').textContent=selectedTarget;
+    $('btnPlaceBet').click();
+  });
+  $('btnPlaceBet').addEventListener('click',function(){
+    var a=Math.floor(Number($('customStake').value));
+    if(!a||a<1||a>mojCoins)return toast('Sahi stake dalein');
+    mojCoins-=a;mojHistory.unshift('-'+a+' '+NAMES[state.activeMode]+' Bet ('+selectedTarget+')');
+    saveMojState();room().bets.push({target:selectedTarget,amount:a});
+    renderMojWallet();renderBets();toast('Bet placed: '+selectedTarget+' · '+a);
+  });
+
+  $('start').addEventListener('click',function(){
+    if(flight)return;
+    var s=Math.floor(Number($('avStake').value));
+    if(!s||s<1||s>mojCoins){$('avResult').textContent='Sahi stake dalein';return;}
+    mojCoins-=s;mojHistory.unshift('-'+s+' Aviator Bet');saveMojState();renderMojWallet();
+    var crash=nextCrash!==null?nextCrash:(1+Math.random()*7);nextCrash=null;
+    flight={s:s,crash:crash,m:1,t:Date.now(),cashed:false,cashMult:null};
+    $('start').disabled=true;$('cash').disabled=false;$('cashBadge').style.display='none';
+    flightTimer=setInterval(function(){
+      if(!flight)return;
+      flight.m=Math.exp((Date.now()-flight.t)/10000);
+      $('mult').textContent=flight.m.toFixed(2)+'x';
+      var lift=flight.cashed?30:0;
+      $('plane').style.left=Math.min(86,8+(flight.m-1)*10)+'%';
+      $('plane').style.transform='translateY(-'+Math.min(125,(flight.m-1)*16+lift)+'px) rotate('+(flight.cashed?-24:-10)+'deg)';
+      if(flight.m>=flight.crash){
+        clearInterval(flightTimer);
+        $('mult').textContent='💥 '+flight.crash.toFixed(2)+'x';
+        if(flight.cashed){$('avResult').textContent='Crash '+flight.crash.toFixed(2)+'x · Cashed at '+flight.cashMult.toFixed(2)+'x';state.avHistory.unshift('✓ '+flight.cashMult.toFixed(2)+'x');}
+        else{$('avResult').textContent='Crash! Stake gaya.';state.avHistory.unshift(flight.crash.toFixed(2)+'x');}
+        flight=null;$('start').disabled=false;$('cash').disabled=true;render();
+      }
+    },80);
+  });
+  $('cash').addEventListener('click',function(){
+    if(!flight||flight.cashed)return;
+    flight.cashed=true;flight.cashMult=flight.m;
+    var win=Math.floor(flight.s*flight.m);mojCoins+=win;mojHistory.unshift('+'+win+' Aviator CashOut '+flight.m.toFixed(2)+'x');
+    saveMojState();renderMojWallet();
+    $('cash').disabled=true;$('cashBadge').style.display='block';$('cashBadge').textContent='CASHED '+flight.m.toFixed(2)+'x';
+    $('avResult').textContent='Cashed '+flight.m.toFixed(2)+'x (+'+win+') · Plane flying higher...';
+  });
+
+  $('btnLogin').addEventListener('click',function(){if($('pw').value==='Kanun'){$('login').style.display='none';$('tools').style.display='block';}else $('loginMsg').textContent='Galat password';});
+  $('btnLogout').addEventListener('click',function(){$('login').style.display='block';$('tools').style.display='none';$('pw').value='';});
+  $('btnNextBig').addEventListener('click',function(){room().nextOutcome='Big';$('nextLabel').textContent=NAMES[state.activeMode]+' next: Big';});
+  $('btnNextSmall').addEventListener('click',function(){room().nextOutcome='Small';$('nextLabel').textContent=NAMES[state.activeMode]+' next: Small';});
+  $('btnSetCrash').addEventListener('click',function(){var v=Number($('crashInput').value);if(v>=1.01&&v<=20){nextCrash=v;$('crashLabel').textContent='Next crash: '+v.toFixed(2)+'x';}});
+  $('btnReset').addEventListener('click',function(){mojCoins=10000;mojHistory=[];saveMojState();for(var i=0;i<MODES.length;i++){var m=MODES[i];state.rooms[m].history=seed(NAMES[m]+'-');state.rooms[m].bets=[];}state.avHistory=[];renderMojWallet();render();});
+
+  setInterval(function(){
+    for(var i=0;i<MODES.length;i++){var m=MODES[i];state.rooms[m].remaining--;if(state.rooms[m].remaining<=0)settle(m);}
+    renderBadges();
+    if(document.getElementById('wingo').classList.contains('active'))$('timer').textContent=fmt(room().remaining);
+  },1000);
+
+  window.addEventListener('wingo-auth-ready',function(e){
+    var amount=Number(e.detail&&e.detail.coins);
+    if(Number.isFinite(amount)&&amount>=0){mojCoins=amount;mojHistory=[];saveMojState();renderMojWallet();render();}
+    $('appContent').classList.remove('auth-hidden');$('phoneAuthCard').classList.add('auth-hidden');
+  });
+  renderMojWallet();render();
+})();
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAuth, setPersistence, inMemoryPersistence, RecaptchaVerifier, signInWithPhoneNumber, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+  import { getFirestore, doc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+  const firebaseConfig = {apiKey:"AIzaSyBj5kvm1Oy8gRHRU2k-AyUfJt8JBSm7maU",authDomain:"wingo-zone-44819.firebaseapp.com",projectId:"wingo-zone-44819",storageBucket:"wingo-zone-44819.firebasestorage.app",messagingSenderId:"37159635872",appId:"1:37159635872:web:d86a2c778ad6676e2af2c5",measurementId:"G-VGZW4H8RZY"};
+  const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+  // Require login again after a full page reload or reopening the site.
+  await setPersistence(auth,inMemoryPersistence);
+  let confirmation=null,verifier=null;
+  function status(msg,error=false){$('authStatus').textContent=msg;$('authStatus').style.color=error?'#b42318':'#525d75';}
+  async function getOrCreateWelcomeCoins(user){
+    const ref=doc(db,'users',user.uid);
+    return runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists()) {tx.set(ref,{phoneNumber:user.phoneNumber,demoCoins:100,welcomeBonusClaimed:true,createdAt:serverTimestamp()});return 100;}
+      const data=snap.data();
+      if(data.welcomeBonusClaimed!==true){tx.update(ref,{phoneNumber:user.phoneNumber,demoCoins:100,welcomeBonusClaimed:true});return 100;}
+      return Number.isFinite(data.demoCoins)?data.demoCoins:100;
+    });
+  }
+  async function resolveCoins(user){
+    localStorage.setItem('wingoAuthUid',user.uid);
+    const cached=localStorage.getItem('wingo_'+user.uid+'_mojCoins');
+    if(cached!==null && Number.isFinite(Number(cached))) return Number(cached);
+    return getOrCreateWelcomeCoins(user);
+  }
+  function showGame(user,coins){localStorage.setItem('wingoAuthUid',user.uid);window.dispatchEvent(new CustomEvent('wingo-auth-ready',{detail:{uid:user.uid,coins}}));}
+
+  // Demo account: Firebase Email/Password Auth; phone number is used as a synthetic login ID.
+  // This does NOT verify ownership of the phone number. Use test OTP separately for OTP-flow testing.
+  function accountEmail(){const digits=$('phoneNumber').value.replace(/\D/g,'');return /^[6-9]\d{9}$/.test(digits)?digits+'@wingozone-demo.invalid':null;}
+  async function passwordAuth(create){
+    const email=accountEmail(),password=$('accountPassword').value;
+    if(!email){status('Pehle sahi 10 digit Indian mobile number dalein.',true);return;}
+    if(password.length<6){status('Password kam se kam 6 characters ka hona chahiye.',true);return;}
+    $('createPasswordBtn').disabled=$('passwordLoginBtn').disabled=true;
+    try{
+      const result=create?await createUserWithEmailAndPassword(auth,email,password):await signInWithEmailAndPassword(auth,email,password);
+      const coins=await resolveCoins(result.user);showGame(result.user,coins);status(create?'Account ban gaya. Welcome!':'Login successful. Welcome!');
+    }catch(err){console.error(err);let msg=err.code||err.message;if(err.code==='auth/email-already-in-use')msg='Is number ka account pehle se hai. Login dabayein.';if(err.code==='auth/invalid-credential')msg='Number ya password galat hai.';status('Account error: '+msg,true);}
+    finally{$('createPasswordBtn').disabled=$('passwordLoginBtn').disabled=false;}
+  }
+  $('createPasswordBtn').addEventListener('click',()=>passwordAuth(true));
+  $('passwordLoginBtn').addEventListener('click',()=>passwordAuth(false));
+  $('sendOtpBtn').addEventListener('click',async()=>{
+    const digits=$('phoneNumber').value.replace(/\D/g,'');
+    if(!/^[6-9]\d{9}$/.test(digits)){status('Sahi 10 digit Indian mobile number dalein.',true);return;}
+    $('sendOtpBtn').disabled=true;
+    try{
+      if(verifier)verifier.clear();
+      verifier=new RecaptchaVerifier(auth,'recaptcha-container',{size:'normal'});
+      await verifier.render();
+      confirmation=await signInWithPhoneNumber(auth,'+91'+digits,verifier);
+      $('otpArea').classList.remove('auth-hidden');status('OTP bhej diya gaya hai. SMS check karke 6 digit code dalein.');
+    }catch(err){console.error(err);status('OTP nahi bheja ja saka: '+(err.code||err.message),true);if(verifier){verifier.clear();verifier=null;}}
+    finally{$('sendOtpBtn').disabled=false;}
+  });
+  $('verifyOtpBtn').addEventListener('click',async()=>{
+    const code=$('otpCode').value.trim();if(!confirmation||!/^\d{6}$/.test(code)){status('SMS wala 6 digit OTP dalein.',true);return;}
+    $('verifyOtpBtn').disabled=true;
+    try{const credential=await confirmation.confirm(code);const coins=await resolveCoins(credential.user);showGame(credential.user,coins);status('Mobile verify ho gaya. Welcome!');}
+    catch(err){console.error(err);status('Verification/login error: '+(err.code||err.message),true);}
+    finally{$('verifyOtpBtn').disabled=false;}
+  });
+  onAuthStateChanged(auth,async user=>{if(!user)return;try{const coins=await resolveCoins(user);showGame(user,coins);}catch(err){status('Firestore error: '+(err.code||err.message),true);}});
+</script></body>
+</html>
