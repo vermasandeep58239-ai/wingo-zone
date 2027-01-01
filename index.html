@@ -86,7 +86,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <main class="wrap">
   <section class="auth-card" id="phoneAuthCard">
     <h2>📱 WinGo Zone Login</h2>
-    <p class="muted">Test OTP (sirf Firebase me add kiye test numbers) ya apna password bana kar login karein. Pehli baar verification par 100 Demo Coins milenge.</p>
+    <p class="muted">Test OTP (sirf Firebase me add kiye test numbers) ya password se login karein. Shared History/Result admin device ke Firebase record se sync hote hain. Pehli baar account par 100 Demo Coins milenge.</p>
     <div class="auth-row"><input id="phoneNumber" type="tel" inputmode="numeric" autocomplete="tel" placeholder="10 digit mobile number" maxlength="10"><button type="button" class="auth-action" id="sendOtpBtn">Send OTP</button></div>
     <div id="otpArea" class="auth-hidden" style="margin-top:10px"><div class="auth-row"><input id="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6 digit OTP" maxlength="6"><button type="button" class="auth-action" id="verifyOtpBtn">Verify OTP</button></div></div>
     <div style="border-top:1px solid #e5e9f2;margin-top:14px;padding-top:12px">
@@ -256,11 +256,10 @@ window.addEventListener('error',function(e){
   var $=function(id){return document.getElementById(id);};
   function fmt(n){var m=Math.floor(n/60),s=n%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
   function seed(prefix){
-    var out=[],prev=-1;
+    // Deterministic demo seed: every device starts with the same sample history.
+    var out=[];
     for(var i=20;i>=1;i--){
-      var n=Math.floor(Math.random()*10);
-      if(n===prev)n=(n+1)%10;
-      prev=n;
+      var n=(i*7+prefix.length*3)%10;
       var sz=n>=5?'Big':'Small';
       var col=(n===0||n===5)?'Violet':(n%2?'Green':'Red');
       out.push(prefix+'#'+String(i).padStart(3,'0')+' '+n+' '+sz+' '+col);
@@ -280,6 +279,22 @@ window.addEventListener('error',function(e){
   function room(){return state.rooms[state.activeMode];}
   function toast(msg){$('result').textContent=msg;}
 
+  function sharedRoomsPayload(){
+    var out={};
+    MODES.forEach(function(m){var r=state.rooms[m];out[String(m)]={duration:r.duration,remaining:r.remaining,period:r.period,history:r.history,lastNum:r.lastNum,nextOutcome:r.nextOutcome};});
+    return out;
+  }
+  window.addEventListener('wingo-shared-update',function(e){
+    var incoming=e.detail&&e.detail.rooms;if(!incoming)return;
+    MODES.forEach(function(m){var x=incoming[String(m)];if(!x)return;var r=state.rooms[m];
+      if(Number.isFinite(Number(x.period)))r.period=Number(x.period);
+      if(Number.isFinite(Number(x.remaining)))r.remaining=Math.max(1,Math.min(r.duration,Number(x.remaining)));
+      if(Array.isArray(x.history))r.history=x.history.slice(0,20);
+      if(Number.isFinite(Number(x.lastNum)))r.lastNum=Number(x.lastNum);
+      r.nextOutcome=x.nextOutcome==='Big'||x.nextOutcome==='Small'?x.nextOutcome:null;
+    });
+    render();
+  });
   function renderMojWallet(){
     $('balance').textContent=mojCoins.toLocaleString('en-IN');
     $('moj-balance').textContent=String(mojCoins);
@@ -333,7 +348,8 @@ window.addEventListener('error',function(e){
     var cand=pool.filter(function(n){return n!==r.lastNum&&others.indexOf(n)===-1;});
     if(!cand.length)cand=pool.filter(function(n){return n!==r.lastNum;});
     if(!cand.length)cand=pool;
-    var n=cand[Math.floor(Math.random()*cand.length)];
+    var seedValue=(m*31+r.period*17+String(m).length*13);
+    var n=cand[seedValue%cand.length];
     r.nextOutcome=null;r.lastNum=n;return n;
   }
   function payout(t,n,sz,col){
@@ -356,6 +372,7 @@ window.addEventListener('error',function(e){
     }
     r.history.unshift(NAMES[m]+'-#'+String(cur).padStart(3,'0')+' '+n+' '+sz+' '+col);
     r.history=r.history.slice(0,20);
+    window.dispatchEvent(new CustomEvent('wingo-shared-write',{detail:{rooms:sharedRoomsPayload()}}));
     if(m===state.activeMode)toast(NAMES[m]+' Round '+cur+': '+n+' · '+sz+' · '+col+(bet?' · '+(win>0?'Won +'+win:'Lost -'+bet):''));
     renderMojWallet();render();
   }
@@ -454,10 +471,10 @@ window.addEventListener('error',function(e){
 
   $('btnLogin').addEventListener('click',function(){if($('pw').value==='Kanun'){$('login').style.display='none';$('tools').style.display='block';}else $('loginMsg').textContent='Galat password';});
   $('btnLogout').addEventListener('click',function(){$('login').style.display='block';$('tools').style.display='none';$('pw').value='';});
-  $('btnNextBig').addEventListener('click',function(){room().nextOutcome='Big';$('nextLabel').textContent=NAMES[state.activeMode]+' next: Big';});
-  $('btnNextSmall').addEventListener('click',function(){room().nextOutcome='Small';$('nextLabel').textContent=NAMES[state.activeMode]+' next: Small';});
+  $('btnNextBig').addEventListener('click',function(){room().nextOutcome='Big';$('nextLabel').textContent=NAMES[state.activeMode]+' next: Big';window.dispatchEvent(new CustomEvent('wingo-shared-write',{detail:{rooms:sharedRoomsPayload()}}));});
+  $('btnNextSmall').addEventListener('click',function(){room().nextOutcome='Small';$('nextLabel').textContent=NAMES[state.activeMode]+' next: Small';window.dispatchEvent(new CustomEvent('wingo-shared-write',{detail:{rooms:sharedRoomsPayload()}}));});
   $('btnSetCrash').addEventListener('click',function(){var v=Number($('crashInput').value);if(v>=1.01&&v<=20){nextCrash=v;$('crashLabel').textContent='Next crash: '+v.toFixed(2)+'x';}});
-  $('btnReset').addEventListener('click',function(){mojCoins=10000;mojHistory=[];saveMojState();for(var i=0;i<MODES.length;i++){var m=MODES[i];state.rooms[m].history=seed(NAMES[m]+'-');state.rooms[m].bets=[];}state.avHistory=[];renderMojWallet();render();});
+  $('btnReset').addEventListener('click',function(){mojCoins=10000;mojHistory=[];saveMojState();for(var i=0;i<MODES.length;i++){var m=MODES[i];state.rooms[m].history=seed(NAMES[m]+'-');state.rooms[m].bets=[];}state.avHistory=[];window.dispatchEvent(new CustomEvent('wingo-shared-write',{detail:{rooms:sharedRoomsPayload()}}));renderMojWallet();render();});
 
   setInterval(function(){
     for(var i=0;i<MODES.length;i++){var m=MODES[i];state.rooms[m].remaining--;if(state.rooms[m].remaining<=0)settle(m);}
@@ -476,7 +493,7 @@ window.addEventListener('error',function(e){
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
   import { getAuth, setPersistence, inMemoryPersistence, RecaptchaVerifier, signInWithPhoneNumber, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-  import { getFirestore, doc, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+  import { getFirestore, doc, runTransaction, serverTimestamp, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
   const firebaseConfig = {apiKey:"AIzaSyBj5kvm1Oy8gRHRU2k-AyUfJt8JBSm7maU",authDomain:"wingo-zone-44819.firebaseapp.com",projectId:"wingo-zone-44819",storageBucket:"wingo-zone-44819.firebasestorage.app",messagingSenderId:"37159635872",appId:"1:37159635872:web:d86a2c778ad6676e2af2c5",measurementId:"G-VGZW4H8RZY"};
   const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
   // Require login again after a full page reload or reopening the site.
@@ -537,6 +554,23 @@ window.addEventListener('error',function(e){
     catch(err){console.error(err);status('Verification/login error: '+(err.code||err.message),true);}
     finally{$('verifyOtpBtn').disabled=false;}
   });
-  onAuthStateChanged(auth,async user=>{if(!user)return;try{const coins=await resolveCoins(user);showGame(user,coins);}catch(err){status('Firestore error: '+(err.code||err.message),true);}});
+  let sharedUnsubscribe=null,sharedWriteBusy=false;
+  window.addEventListener('wingo-shared-write',async e=>{
+    const user=auth.currentUser;if(!user||user.uid!=='JMNIRV3OdaTVKigIAaFkyDjDgO82')return;
+    try{sharedWriteBusy=true;await setDoc(doc(db,'sharedGame','live'),{rooms:e.detail.rooms,updatedAt:serverTimestamp()},{merge:true});}
+    catch(err){console.error('Shared game write failed',err);status('Shared game save error: '+(err.code||err.message),true);}
+    finally{sharedWriteBusy=false;}
+  });
+  onAuthStateChanged(auth,async user=>{
+    if(!user){if(sharedUnsubscribe){sharedUnsubscribe();sharedUnsubscribe=null;}return;}
+    try{
+      const coins=await resolveCoins(user);showGame(user,coins);
+      if(sharedUnsubscribe)sharedUnsubscribe();
+      sharedUnsubscribe=onSnapshot(doc(db,'sharedGame','live'),snap=>{
+        if(snap.exists())window.dispatchEvent(new CustomEvent('wingo-shared-update',{detail:snap.data()}));
+        else if(user.uid==='JMNIRV3OdaTVKigIAaFkyDjDgO82')window.dispatchEvent(new CustomEvent('wingo-shared-write',{detail:{rooms:{30:{duration:30,remaining:30,period:21,history:[],lastNum:5,nextOutcome:null},60:{duration:60,remaining:60,period:21,history:[],lastNum:2,nextOutcome:null},180:{duration:180,remaining:180,period:21,history:[],lastNum:8,nextOutcome:null},300:{duration:300,remaining:300,period:21,history:[],lastNum:1,nextOutcome:null}}}}));
+      },err=>status('Shared history read error: '+(err.code||err.message),true));
+    }catch(err){status('Firestore error: '+(err.code||err.message),true);}
+  });
 </script></body>
 </html>
